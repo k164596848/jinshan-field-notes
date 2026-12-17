@@ -1,5 +1,6 @@
 from pathlib import Path
 from lxml import html
+from PIL import Image, ImageChops, ImageStat
 from urllib.parse import urlsplit, unquote
 import re, subprocess, sys, tempfile, filecmp
 base=Path(__file__).resolve().parents[1]
@@ -36,9 +37,18 @@ def compact(el):return re.sub(r'>\s+<','><',html.tostring(el,encoding='unicode')
 assert compact(home)==compact(built_home),'Home template differs'
 print('Home, all 31 article bodies, CSS and JS match a clean rebuild')
 
-for page in built.rglob('*.html'):
- assert page.read_bytes()==(site/page.relative_to(built)).read_bytes(),f"Output differs: {page.relative_to(built)}"
-print('All 32 published HTML pages exactly match the clean build')
+def files(root):return {p.relative_to(root) for p in root.rglob('*') if p.is_file() and p.relative_to(root).parts[0]!='original'}
+def same_photo(a,b):
+ # Trimmed photos are re-encoded by Pillow, and another libjpeg build (CI installs Pillow with pip) may round
+ # differently. Rounding moves pixels by an RMS of under 2 levels; a lower quality or another photo moves them more.
+ with Image.open(a) as x,Image.open(b) as y:
+  return x.size==y.size and max(ImageStat.Stat(ImageChops.difference(x.convert('RGB'),y.convert('RGB'))).rms)<=2
+published,rebuilt=files(site),files(built)
+assert published==rebuilt,('only published:',sorted(map(str,published-rebuilt)),'only rebuilt:',sorted(map(str,rebuilt-published)))
+differs=[f for f in sorted(rebuilt) if (site/f).read_bytes()!=(built/f).read_bytes()]
+assert all(f.suffix.lower() in ('.jpg','.jpeg') and same_photo(site/f,built/f) for f in differs),f"Output differs: {list(map(str,differs))}"
+print(f'All {len(rebuilt)} published files outside original/ (pages, CSS, JS, artwork, trimmed photos) match the clean build'
+      +(f'; {len(differs)} photos re-encoded to the same size and pixels within rounding' if differs else ' byte for byte'))
 
 def same_tree(a,b):
  c=filecmp.dircmp(a,b)

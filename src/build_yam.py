@@ -3,7 +3,9 @@
 as a clean, responsive static site.  Usage: build_yam.py SRC_DIR OUT_DIR ASSET_DIR"""
 import os, re, sys, shutil, struct, argparse, json, html as htmlmod
 from pathlib import Path
+from urllib.parse import unquote
 from lxml import html, etree
+from photo_frames import trim_frame
 
 TOOL_DIR = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description="Build the v4 Jinshan field journal from the original Namo site.")
@@ -162,6 +164,8 @@ def resolve_ci(abs_path):
 
 copied = {}
 missing_imgs = []
+trimmed = {}                     # article photo -> (left, top, right, bottom) pixels of 2015 frame removed
+PHOTO = re.compile(r"^[a-z]+/photo/.+\.jpe?g$", re.I)
 def asset_dest(old_rel):
     """Map an original image path (site-relative) to its new site-relative path."""
     parts = old_rel.split("/")
@@ -187,9 +191,26 @@ def copy_asset(old_rel):
     dest = os.path.join(OUT, dest_rel)
     if dest_rel not in copied:
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.copy2(src, dest)
+        # article photos are served without the frame the 2015 photo tool drew into them (photo_frames.py)
+        insets = trim_frame(src, dest) if PHOTO.match(dest_rel) else None
+        if insets:
+            trimmed[dest_rel] = insets
+        else:
+            shutil.copy2(src, dest)
         copied[dest_rel] = src
     return dest_rel
+
+size_errors = []
+def check_sizes(fragment, page_rel):
+    """Canonical articles hard-code each image's width and height; they must match the file the build serves
+    (a trimmed photo is smaller than its 2015 original), or the page reserves the wrong space while loading."""
+    for img in html.fragment_fromstring(fragment, create_parent="div").iter("img"):
+        src, want = img.get("src") or "", (img.get("width"), img.get("height"))
+        if src.startswith(("http:", "https:", "data:")) or None in want:
+            continue
+        size = img_size(os.path.join(OUT, os.path.dirname(page_rel), unquote(src)))
+        if size and (str(size[0]), str(size[1])) != want:
+            size_errors.append(f"{page_rel}: {src} is {size[0]}x{size[1]}, the page says {want[0]}x{want[1]}")
 
 def rel(from_page, to_site_rel):
     return os.path.relpath(to_site_rel, os.path.dirname(from_page) or ".").replace(os.sep, "/")
@@ -621,6 +642,7 @@ for a in EXTRA_ASSETS:
     copy_asset(a)
 
 report = []
+canonical = []                   # (article body, page) from src/content, size-checked once every image is copied
 for section in SECTIONS:
     slug, label, badge, pages = section
     copy_asset(badge)
@@ -632,6 +654,7 @@ for section in SECTIONS:
         content_file = TOOL_DIR / "content" / new_rel
         if content_file.is_file():
             inner = content_file.read_text(encoding="utf-8")
+            canonical.append((inner, new_rel))
         badge_html = ""
         if pbadge:
             b = copy_asset(pbadge)
@@ -654,6 +677,8 @@ for section in SECTIONS:
         with open(os.path.join(OUT, new_rel), "w", encoding="utf-8") as f:
             f.write(out)
         report.append((old, new_rel, st))
+for inner, new_rel in canonical:
+    check_sizes(inner, new_rel)
 
 with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
     f.write(build_index())
@@ -783,6 +808,7 @@ used = {os.path.relpath(v, SRC) for v in copied.values()}
 unused = sorted(all_src - used)
 
 print(f"pages built: {len(report) + 1}   images copied: {len(copied)}   missing image refs: {len(missing_imgs)}")
+print(f"photo frames trimmed: {len(trimmed)} of {sum(1 for d in copied if PHOTO.match(d))} article photos (original/ keeps them as taken)")
 print(f"2015 site copied to {LEGACY_DIR}/ ({transcoded} Big5 pages transcoded to UTF-8) with a return bar and {legacy_entries} per-page entry framesets in {LEGACY_DIR}/go/")
 for old, new, st in report:
     print(f"  {old:46s} -> {new:14s} imgs={st['imgs']:3d} rows={st['rows']:3d} data-tables={st['data_tables']:2d} h2={st['h2']}")
@@ -790,3 +816,6 @@ if missing_imgs:
     print("missing image references (dropped):"); [print("   ", m) for m in missing_imgs]
 print(f"original image files not referenced by any page (left out, kept in backup): {len(unused)}")
 for u in unused: print("   ", u)
+if size_errors:
+    print("images whose width/height in src/content differ from the served file:"); [print("   ", e) for e in size_errors]
+    sys.exit(f"{len(size_errors)} images in src/content have stale width/height; set them to the sizes above")

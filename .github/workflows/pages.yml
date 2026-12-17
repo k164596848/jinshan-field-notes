@@ -29,7 +29,7 @@ jobs:
           python-version: "3.12"
       - name: Check the committed site matches a clean rebuild
         run: |
-          pip install lxml
+          pip install lxml Pillow
           python3 src/verify_build.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
