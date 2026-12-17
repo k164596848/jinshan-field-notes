@@ -438,9 +438,8 @@ def page_shell(new_rel, title, body_html, current_slug=None, section=None, page_
     chapter_continue = ""
     reader_manifest = ""
     if current_slug:
-        category, note, invitation, background, accent = CHAPTER_COVERS[current_slug]
-        theme_attrs = (f' class="article-page article-{current_slug}" '
-                       f'style="--chapter-bg:{background};--chapter-accent:{accent}"')
+        category, note, invitation = CHAPTER_COVERS[current_slug]
+        theme_attrs = f' class="article-page article-{current_slug}"'
     nav = [f'<li{" class=\"current\"" if is_home else ""}><a href="{root}index.html">{icon("home")}<span>首頁</span></a></li>']
     for slug, label, badge, pages in SECTIONS:
         cur = ' class="current"' if slug == current_slug else ""
@@ -497,11 +496,13 @@ def page_shell(new_rel, title, body_html, current_slug=None, section=None, page_
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="一口地瓜，一段土地的故事。跟著金山高中「地瓜金正讚」小組走進北海岸的田野與老街，翻開關於風土、滋味與在地日常的金山地瓜地方誌。">
+<meta name="theme-color" content="#f5f1e8">
 <link rel="icon" type="image/svg+xml" href="{root}assets/img/brand-favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{root}assets/site.css">
+<script>try{{var n=window.navigation,a=n&&n.activation;if(sessionStorage.getItem('yam-morph')||(a&&a.from&&a.navigationType!=='reload')){{sessionStorage.removeItem('yam-morph');document.documentElement.classList.add('vt-arrive')}}}}catch(e){{}}</script>
 </head>
 <body id="top"{theme_attrs}>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -521,6 +522,7 @@ def page_shell(new_rel, title, body_html, current_slug=None, section=None, page_
   </main>
 </div>
 <footer class="site-footer">
+  <p class="foot-shout"><span class="ph">生於土地，</span><span class="ph">甜在心裡。</span></p>
   <div class="foot-grid">
     <div>
       <p class="foot-brand">{LOGO_MARK}<span>來去金山，FUN 藷假</span></p>
@@ -546,7 +548,17 @@ def page_shell(new_rel, title, body_html, current_slug=None, section=None, page_
 </html>
 """
 
-CHAPTER_COVERS = {'how': ('研究手記', '把好奇心，變成一場田野研究。', '從提問開始', '#efe7ed', '#79506c'), 'jinshan': ('山海散策', '沿著山與海，讀懂金山的模樣。', '跟著海風走', '#e5eadc', '#466046'), 'yam': ('滋味圖鑑', '剝開一顆地瓜，也翻開一段回憶。', '認識這一味', '#f2e2d5', '#965034'), 'sweet': ('田間觀察', '從一片葉子，看見土地的回答。', '走進地瓜田', '#e6ead5', '#476139'), 'money': ('老街尋味', '推開店門，遇見在地人的日常。', '聽地方說故事', '#f2e9ce', '#776032'), 'fun': ('動手玩藷', '沾點泥、起個火，把快樂端上桌。', '今天自己來', '#f1dfd5', '#965034'), 'people': ('人物誌', '每一份認真，都有一張熟悉的臉。', '遇見這群人', '#eee3e9', '#79506c'), 'about': ('幕後編輯室', '一趟探索，如何成為一本地方誌？', '翻開製作筆記', '#e3e8e5', '#42645b')}
+# 每一章的分類、導語與邀請語。章節的油墨色定義在 site.css（.card-<slug> 與 body.article-<slug>），不在這裡。
+CHAPTER_COVERS = {
+    'how': ('研究手記', '把好奇心，變成一場田野研究。', '從提問開始'),
+    'jinshan': ('山海散策', '沿著山與海，讀懂金山的模樣。', '跟著海風走'),
+    'yam': ('滋味圖鑑', '剝開一顆地瓜，也翻開一段回憶。', '認識這一味'),
+    'sweet': ('田間觀察', '從一片葉子，看見土地的回答。', '走進地瓜田'),
+    'money': ('老街尋味', '推開店門，遇見在地人的日常。', '聽地方說故事'),
+    'fun': ('動手玩藷', '沾點泥、起個火，把快樂端上桌。', '今天自己來'),
+    'people': ('人物誌', '每一份認真，都有一張熟悉的臉。', '遇見這群人'),
+    'about': ('幕後編輯室', '一趟探索，如何成為一本地方誌？', '翻開製作筆記'),
+}
 COMPANIONS = {
     "how": ("紫藷研究員", "#95749a", "research"),
     "jinshan": ("黃藷小旅人", "#e6bd4c", "travel"),
@@ -566,18 +578,26 @@ def chapter_drawing(slug):
     return (f'<span class="chapter-drawing" style="background-position:{x:.6f}% {y}%" '
             f'aria-hidden="true"></span>')
 
+def phrases(text):
+    """把短句依標點切成詞組，各包一層 .ph（inline-block）：欄寬夠時整個詞組一起換行，
+    不會把一個詞拆到兩行，也不會讓最後一行只剩一個字。textContent 不變，搜尋與報讀不受影響。"""
+    parts = re.findall(r"[^，。、；：！？・]+[，。、；：！？・]*", text)
+    if len(parts) < 2:
+        return text
+    return "".join(f'<span class="ph">{part}</span>' for part in parts)
+
 def build_index():
     cards = []
     for i, (slug, label, badge, pages) in enumerate(SECTIONS, 1):
         sub = "・".join(p[2] for p in pages)
-        category, note, invitation, background, accent = CHAPTER_COVERS[slug]
+        category, note, invitation = CHAPTER_COVERS[slug]
         guide, skin, action = COMPANIONS[slug]
         cards.append(
-            f'<a class="card card-{slug}" href="{slug}/{pages[0][1]}" style="--cover-bg:{background};--cover-accent:{accent}">'
+            f'<a class="card card-{slug}" href="{slug}/{pages[0][1]}">'
             f'<span class="card-cover"><span class="card-num" aria-hidden="true">{i:02d}</span>'
             f'<span class="card-category">{category}</span>{chapter_drawing(slug)}</span>'
             f'<span class="card-content"><span class="card-guide" style="--guide-color:{skin}"><span aria-hidden="true"></span>{guide}</span><span class="card-title">{label}</span>'
-            f'<span class="card-note">{note}</span><span class="card-sub">{sub}</span>'
+            f'<span class="card-note">{phrases(note)}</span><span class="card-sub">{phrases(sub)}</span>'
             f'<span class="card-bottom"><span class="card-invitation">{invitation}</span>'
             f'<span class="card-pages">{len(pages):02d} 篇</span><span class="card-go" aria-hidden="true">↗︎</span></span></span></a>')
     body = (TOOL_DIR / "templates/home.html").read_text(encoding="utf-8")
@@ -617,12 +637,12 @@ for section in SECTIONS:
             b = copy_asset(pbadge)
             if b:
                 badge_html = f'<img class="badge" src="{rel(new_rel, b)}" alt="" width="150" height="77">'
-        category, note, invitation, background, accent = CHAPTER_COVERS[slug]
+        category, note, invitation = CHAPTER_COVERS[slug]
         guide, skin, action = COMPANIONS[slug]
         unit_number = SECTIONS.index(section) + 1
         body = (f'<nav class="article-breadcrumb" aria-label="麵包屑"><a href="../index.html">地方誌首頁</a>'
                 f'<span aria-hidden="true">/</span><a href="1.html">{label}</a><span aria-hidden="true">/</span><span aria-current="page">{h1}</span></nav>'
-                f'<section class="reader-entry" data-reader-index="{i}"><header class="page-head article-cover"><div class="article-cover-text">'
+                f'<section class="reader-entry" data-reader-index="{i}"><header class="page-head article-cover" data-num="{unit_number:02d}"><div class="article-cover-text">'
                 f'<p class="eyebrow">CHAPTER {unit_number:02d} <span aria-hidden="true">・</span> {category}</p>'
                 f'<h1 class="page-title" id="reader-title">{h1}</h1><p class="article-deck">{note}</p>'
                 f'<div class="article-cover-meta"><span>{guide}陪你讀</span><span>{i+1:02d} / {len(pages):02d} 篇</span>'
@@ -678,9 +698,9 @@ def bar_frame(src):
 <title>2015 原版網站</title>
 <style>
 html, body {{ margin: 0; height: 100%; overflow: hidden; }}
-body {{ font: 14px/1 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; background: #2f4a36; color: #f6f1e5; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; white-space: nowrap; box-sizing: border-box; }}
-a {{ color: #ffd86b; font-weight: 700; text-decoration: none; border: 1px solid #ffd86b; border-radius: 3px; padding: 6px 12px; flex: none; }}
-a:hover {{ background: #ffd86b; color: #2f4a36; }}
+body {{ font: 14px/1 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; background: #1d1a16; color: #fbf3df; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; white-space: nowrap; box-sizing: border-box; }}
+a {{ color: #1d1a16; background: #ffc738; font-weight: 700; text-decoration: none; border: 2px solid #ffc738; border-radius: 999px; padding: 5px 14px; flex: none; }}
+a:hover {{ background: #fbf3df; border-color: #fbf3df; }}
 @media (max-width: 640px) {{ span {{ display: none; }} }}
 </style>
 </head>

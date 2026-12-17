@@ -96,6 +96,7 @@
       replay(status, 'is-updated');
       empty.hidden = count !== 0;
       routeButtons.forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.route === selectedRoute)); });
+      explorer.dispatchEvent(new CustomEvent('yam:route', { detail: selectedRoute }));
     }
     routeButtons.forEach(function (button) {
       button.addEventListener('click', function () {
@@ -332,6 +333,10 @@
   var galleryIndex = 0;
   var previousFocus;
   var previousOverflow;
+  var closing = false;
+  var finishClose = null;
+  var zoomAnimation = null;
+  var zoomRun = 0;
   function lightboxOpen() { return box.classList.contains('open'); }
   function captionFor(link) {
     var figure = link.closest('figure');
@@ -358,8 +363,47 @@
       new Image().src = gallery[(galleryIndex - 1 + gallery.length) % gallery.length].getAttribute('href');
     }
   }
+  // 共享元素縮放：照片從縮圖的位置放大到中央，關閉時再收回去；算不出位置（縮圖不在畫面上）就退回淡入淡出。
+  function zoomFrom(thumb) {
+    var from = thumb.getBoundingClientRect();
+    var to = boxImg.getBoundingClientRect();
+    var onScreen = from.width > 0 && from.bottom > 0 && from.top < window.innerHeight && from.right > 0 && from.left < window.innerWidth;
+    if (!onScreen || !to.width || !to.height) return null;
+    var sx = from.width / to.width;
+    var sy = from.height / to.height;
+    var scale = getComputedStyle(thumb).objectFit === 'cover' ? Math.max(sx, sy) : Math.min(sx, sy);
+    var dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    var dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    return 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px) scale(' + scale.toFixed(4) + ')';
+  }
+  function zoomPhoto(opening, done) {
+    var run = ++zoomRun;
+    var link = gallery[galleryIndex];
+    var thumb = link ? link.querySelector('img') : null;
+    if (zoomAnimation) zoomAnimation.cancel();
+    zoomAnimation = null;
+    function plain() {
+      box.classList.remove('is-zooming', 'is-closing');
+      if (done) done();
+    }
+    if (reduceMotion() || !thumb || !boxImg.animate) { plain(); return; }
+    box.classList.add('is-zooming');
+    var start = zoomFrom(thumb);
+    if (!start) { plain(); return; }
+    thumb.style.visibility = 'hidden';
+    var frames = opening ? [{ transform: start }, { transform: 'none' }] : [{ transform: 'none' }, { transform: start }];
+    var anim = boxImg.animate(frames, { duration: opening ? 560 : 400, easing: opening ? 'cubic-bezier(.2, .9, .25, 1)' : 'cubic-bezier(.4, 0, .2, 1)', fill: opening ? 'none' : 'forwards' });
+    zoomAnimation = anim;
+    function finish() {
+      anim.onfinish = anim.oncancel = null;
+      thumb.style.visibility = '';
+      if (run === zoomRun && done) done();
+    }
+    anim.onfinish = finish;
+    anim.oncancel = finish;
+  }
   function stepPhoto(delta) {
-    if (gallery.length < 2) return;
+    if (gallery.length < 2 || closing) return;
     boxFigure.classList.remove('slide-left', 'slide-right');
     void boxFigure.offsetWidth;
     if (!reduceMotion()) boxFigure.classList.add(delta > 0 ? 'slide-left' : 'slide-right');
@@ -368,25 +412,44 @@
   boxImg.addEventListener('load', function () { box.classList.remove('is-loading'); });
   boxImg.addEventListener('error', function () { box.classList.remove('is-loading'); });
   function openBox(link) {
+    if (finishClose) finishClose();
     gallery = Array.from(document.querySelectorAll('a.zoom')).filter(function (a) { return a.getClientRects().length > 0; });
     if (gallery.indexOf(link) === -1) gallery = [link];
     previousFocus = link;
     previousOverflow = document.body.style.overflow;
     showPhoto(gallery.indexOf(link));
+    if (!reduceMotion()) box.classList.add('is-zooming');
     box.classList.add('open');
     box.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     closeButton.focus();
+    var src = boxImg.src;
+    if (boxImg.complete && boxImg.naturalWidth) zoomPhoto(true);
+    else boxImg.addEventListener('load', function () { if (lightboxOpen() && !closing && boxImg.src === src) zoomPhoto(true); }, { once: true });
   }
   function closeBox() {
-    if (!lightboxOpen()) return;
-    box.classList.remove('open');
+    if (!lightboxOpen() || closing) return;
+    closing = true;
     box.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = previousOverflow;
-    setTimeout(function () { if (!lightboxOpen()) boxImg.removeAttribute('src'); }, 350);
     if (previousFocus) previousFocus.focus();
+    finishClose = function () {
+      finishClose = null;
+      closing = false;
+      box.classList.remove('open');
+      // 縮放模式下燈箱沒有淡出過渡；先讓「關閉」生效，再拿掉模式，背景才不會閃回來。
+      void box.offsetWidth;
+      box.classList.remove('is-zooming', 'is-closing');
+      if (zoomAnimation) { zoomAnimation.cancel(); zoomAnimation = null; }
+      setTimeout(function () { if (!lightboxOpen()) boxImg.removeAttribute('src'); }, 350);
+    };
+    if (box.classList.contains('is-zooming')) {
+      box.classList.add('is-closing');
+      zoomPhoto(false, function () { if (finishClose) finishClose(); });
+    } else finishClose();
   }
   box.addEventListener('click', function (e) {
+    if (closing) return;
     if (e.target.closest('.lightbox-prev')) { stepPhoto(-1); return; }
     if (e.target.closest('.lightbox-next')) { stepPhoto(1); return; }
     closeBox();
@@ -430,30 +493,79 @@
   if ('IntersectionObserver' in window && !reduceMotion()) {
     var revealSelector = ['.intro-section > *', '.stories-section .section-head', '.story-card', '.cards-section .section-head', '.route-intro', '.journal-explorer', '.cards .card', '.mascot-section', '.closing-note',
       '.journal-section', '.place-intro', '.research-intro', '.place-fact', '.process-phase', '.objective-card', '.pest-card', '.journal-entry', '.person-feature', '.people-directory', '.people-thanks-card',
-      '.weather-notes > section', '.driving-notes > section', '.place-timeline > li', '.cultivation-overview', '.transport-card', '.variety-card', '.recipe-step', '.product-entry', '.shop-section', '.reference-entry', '.chapter-continue'].join(', ');
+      '.weather-notes > section', '.driving-notes > section', '.place-timeline > li', '.cultivation-overview', '.transport-card', '.variety-card', '.recipe-step', '.product-entry', '.shop-section', '.reference-entry', '.chapter-continue', '.editorial-figure', '.travel-figure'].join(', ');
     var revealTargets = Array.from(document.querySelectorAll(revealSelector)).filter(function (el) {
       // Anything already on screen stays untouched so nothing flickers on load.
       return el.getBoundingClientRect().top > window.innerHeight;
     });
     if (revealTargets.length) {
+      var waiting = revealTargets.slice();
+      var played = [];
+      var releaseTimer = 0;
+      var settle = function (el) {
+        el.classList.remove('reveal', 'is-visible', 'is-near', 'is-done');
+        el.style.removeProperty('--reveal-delay');
+      };
+      // 進場動畫需要自己的圖層。臨時開圖層、播完立刻收回，都得在捲動當下重畫一次；
+      // 所以快到畫面前（還差一個畫面高）就先把圖層備好，播完後留著，等捲動停下來再一起收回。
+      var release = function () { played.splice(0).forEach(settle); };
+      var releaseSoon = function () {
+        clearTimeout(releaseTimer);
+        releaseTimer = setTimeout(release, 260);
+      };
+      var nearObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-near');
+          nearObserver.unobserve(entry.target);
+        });
+      }, { rootMargin: '0px 0px 100% 0px', threshold: 0 });
       var revealObserver = new IntersectionObserver(function (entries) {
         var order = 0;
         entries.forEach(function (entry) {
           if (!entry.isIntersecting) return;
           entry.target.style.setProperty('--reveal-delay', Math.min(order++, 5) * 70 + 'ms');
-          entry.target.classList.add('is-visible');
+          entry.target.classList.add('is-near', 'is-visible');
           revealObserver.unobserve(entry.target);
+          nearObserver.unobserve(entry.target);
+          waiting.splice(waiting.indexOf(entry.target), 1);
         });
       }, { rootMargin: '0px 0px -8% 0px', threshold: 0 });
       revealTargets.forEach(function (el) {
         el.classList.add('reveal');
         el.addEventListener('animationend', function (e) {
-          if (e.target !== el) return;
-          el.classList.remove('reveal', 'is-visible');
-          el.style.removeProperty('--reveal-delay');
+          if (e.target !== el || !el.classList.contains('is-visible')) return;
+          el.classList.add('is-done');
+          played.push(el);
+          releaseSoon();
         });
         revealObserver.observe(el);
+        nearObserver.observe(el);
       });
+      window.addEventListener('scroll', function () { if (played.length) releaseSoon(); }, { passive: true });
+      // 快速捲動（甩動、拖捲軸、按 End）時不播進場：動畫來不及看，每個區塊還要多繪製兩次，內顯機器會因此掉格。
+      // 這時把前後三個畫面高度內還在等待的區塊直接顯示，讓瀏覽器照一般內容提前畫好；慢慢閱讀時才播放進場。
+      var speedY = window.scrollY;
+      var speedAt = performance.now();
+      window.addEventListener('scroll', function () {
+        var now = performance.now();
+        var gap = now - speedAt;
+        if (gap < 48 || !waiting.length) return;
+        var y = window.scrollY;
+        var speed = Math.abs(y - speedY) / gap * 1000;
+        speedY = y;
+        speedAt = now;
+        if (speed < 1000) return;
+        var reach = window.innerHeight * 4;
+        var tops = waiting.map(function (el) { return el.getBoundingClientRect().top; });
+        waiting = waiting.filter(function (el, i) {
+          if (Math.abs(tops[i]) > reach) return true;
+          revealObserver.unobserve(el);
+          nearObserver.unobserve(el);
+          settle(el);
+          return false;
+        });
+      }, { passive: true });
       root.classList.add('reveal-ready');
     }
   }
@@ -755,7 +867,8 @@
   function checkNext() {
     if (!flowReady || loading || nextLoading || nextFailed || !nextLoader || end >= pages.length - 1) return;
     var rect = nextLoader.getBoundingClientRect();
-    if (rect.top <= innerHeight + 600 && rect.bottom >= -100) loadNext();
+    // 接續點之後只剩頁尾；頁尾可能比視窗高（按 End 直接跳到頁底時接續點已在畫面上方），所以不設上緣限制。
+    if (rect.top <= innerHeight + 600) loadNext();
   }
   async function loadNext(retry) {
     if (!flowReady || nextLoading || end >= pages.length - 1 || (nextFailed && !retry)) return false;
@@ -1034,4 +1147,393 @@
   window.addEventListener('pagehide', function () { lastSave = 0; update(); });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(schedule).observe(main);
   setActive(initialIndex); update();
+})();
+
+/* 互動層（2026-12-14）：捲動連動的主視覺與文字、指標景深、滑動式選擇、吉祥物選路線、卡片到內頁的共享元素轉場。
+   全部尊重「減少動態效果」；指標效果只在滑鼠裝置啟用；停用 JavaScript 時版面與連結照常。 */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  function still() { return reduce.matches; }
+  function clamp(value, low, high) { return Math.min(high, Math.max(low, value)); }
+  function one(selector, scope) { return (scope || document).querySelector(selector); }
+  function all(selector, scope) { return Array.from((scope || document).querySelectorAll(selector)); }
+
+  // 所有跟著捲動走的效果共用一個 requestAnimationFrame，只寫 CSS 變數，不直接改版面。
+  // 每個工作先量測、回傳「寫入」函式；全部量完才一起寫，避免讀寫交錯逼瀏覽器在同一格內反覆重算樣式。
+  var scrollTasks = [];
+  var scrollQueued = false;
+  function runScrollTasks() {
+    scrollQueued = false;
+    var y = window.scrollY;
+    var vh = window.innerHeight;
+    scrollTasks.map(function (task) { return task(y, vh); }).forEach(function (write) { if (write) write(); });
+  }
+  // 值沒變就不寫，捲過之後不再讓瀏覽器白做工。
+  function setVar(el, name, value) {
+    var seen = el.__vars || (el.__vars = {});
+    if (seen[name] === value) return;
+    seen[name] = value;
+    el.style.setProperty(name, value);
+  }
+  function queueScrollTasks() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(runScrollTasks);
+  }
+
+  // 支援「捲動時間軸」的瀏覽器，進度環、主視覺與視差都交給 CSS 在合成器上跑；這裡只在不支援時才逐格寫變數。
+  var cssScroll = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+
+  // 回到頁首按鈕外圈顯示整頁進度：兩個半圓各轉半圈，只動 transform。
+  // 支援捲動時間軸的瀏覽器由 CSS 直接帶動，主執行緒每一格都不必做事；其餘瀏覽器才由這裡寫入 --page-p。
+  var toTop = one('.to-top');
+  if (toTop) {
+    var ring = document.createElement('span');
+    ring.className = 'to-top-ring';
+    ring.setAttribute('aria-hidden', 'true');
+    ring.append(document.createElement('span'), document.createElement('span'));
+    toTop.appendChild(ring);
+    if (!cssScroll) {
+      scrollTasks.push(function (y, vh) {
+        var max = root.scrollHeight - vh;
+        return function () { setVar(toTop, '--page-p', max > 0 ? clamp(y / max, 0, 1).toFixed(3) : '0'); };
+      });
+    }
+  }
+
+  if (!still()) {
+    // 主視覺：往下捲時文字淡出上移、插畫放慢並微微放大、印章跟著轉。
+    var hero = one('.hero');
+    if (hero && cssScroll) {
+      // 只需要告訴 CSS 主視覺有多高（捲過這段距離剛好跑完），尺寸改變時更新一次。
+      var sizeHero = function () { setVar(hero, '--hero-h', hero.offsetHeight + 'px'); };
+      sizeHero();
+      window.addEventListener('resize', sizeHero);
+    } else if (hero) {
+      var heroMoving = false;
+      scrollTasks.push(function (y) {
+        var p = clamp(y / (hero.offsetHeight || 1), 0, 1);
+        return function () {
+          setVar(hero, '--hero-p', p.toFixed(3));
+          // 只有正在變化的那一段才升到合成層；停在頁首時維持一般繪製，文字邊緣最銳利。
+          if (heroMoving !== (p > 0 && p < 1)) hero.classList.toggle('is-scrubbing', heroMoving = !heroMoving);
+        };
+      });
+    }
+
+    // 視差：元素經過畫面時取得 -1（剛進來）到 1（要離開）的位置。
+    var drifters = cssScroll ? [] : all('.story-image, .mascot-section img, .route-intro');
+    if (drifters.length) {
+      scrollTasks.push(function (y, vh) {
+        var rects = drifters.map(function (el) { return el.getBoundingClientRect(); });
+        return function () {
+          drifters.forEach(function (el, i) {
+            var r = rects[i];
+            if (r.bottom < -80 || r.top > vh + 80) return;
+            setVar(el, '--drift', clamp((vh / 2 - (r.top + r.height / 2)) / (vh / 2 + r.height / 2), -1, 1).toFixed(3));
+          });
+        };
+      });
+    }
+
+    // 大標語逐字點亮：字元依捲動進度由淡轉實，往回捲會退回去。
+    all('.intro-section .section-title, .closing-note p').forEach(function (el) {
+      var visual = document.createElement('span');
+      var spoken = document.createElement('span');
+      var chars = [];
+      visual.className = 'scrub';
+      visual.setAttribute('aria-hidden', 'true');
+      spoken.className = 'visually-hidden';
+      spoken.textContent = el.textContent;
+      Array.from(el.childNodes).forEach(function (node) {
+        if (node.nodeType !== 3) { visual.appendChild(node); return; }
+        Array.from(node.textContent).forEach(function (ch) {
+          var span = document.createElement('span');
+          span.className = 'scrub-char';
+          span.textContent = ch;
+          chars.push(span);
+          visual.appendChild(span);
+        });
+        node.remove();
+      });
+      chars.forEach(function (span, i) { span.style.setProperty('--i', (i / chars.length).toFixed(3)); });
+      el.append(visual, spoken);
+      scrollTasks.push(function (y, vh) {
+        var top = el.getBoundingClientRect().top;
+        var progress = clamp((vh * .9 - top) / (vh * .48), 0, 1);
+        if (y >= root.scrollHeight - vh - 2) progress = 1;
+        return function () { setVar(el, '--scrub', (progress * 1.25).toFixed(3)); };
+      });
+    });
+
+    // 標語帶：捲得越快跑得越快，停下來後慢慢回到原速。
+    var ribbon = one('.ribbon-track');
+    if (ribbon && ribbon.getAnimations) {
+      var ribbonRate = 1;
+      var ribbonSent = 1;
+      var ribbonY = window.scrollY;
+      var ribbonFrame = 0;
+      var stepRibbon = function () {
+        var y = window.scrollY;
+        var speed = Math.abs(y - ribbonY);
+        var target = 1 + Math.min(speed * .16, 8);
+        ribbonY = y;
+        ribbonRate += (target - ribbonRate) * (target > ribbonRate ? .28 : .05);
+        if (ribbonRate < 1.02 && speed === 0) { ribbonRate = 1; ribbonFrame = 0; } else ribbonFrame = requestAnimationFrame(stepRibbon);
+        // 速率變化夠明顯才送出：每改一次，瀏覽器就得把動畫重新交給合成器，逐格改會拖慢捲動。
+        if (ribbonRate !== 1 && Math.abs(ribbonRate - ribbonSent) < .2) return;
+        var animation = ribbon.getAnimations()[0];
+        if (!animation || ribbonRate === ribbonSent) return;
+        ribbonSent = ribbonRate;
+        if (animation.updatePlaybackRate) animation.updatePlaybackRate(ribbonRate); else animation.playbackRate = ribbonRate;
+      };
+      // 迴圈停下時 ribbonY 已經等於當時的捲動位置，所以重新啟動時不必（也不能）再對齊，否則第一格的位移永遠是 0。
+      window.addEventListener('scroll', function () {
+        if (!ribbonFrame) ribbonFrame = requestAnimationFrame(stepRibbon);
+      }, { passive: true });
+    }
+  }
+
+  window.addEventListener('scroll', queueScrollTasks, { passive: true });
+  window.addEventListener('resize', queueScrollTasks);
+  runScrollTasks();
+
+  // 指標景深：卡片像海報一樣跟著滑鼠傾斜，高光跟著游標走；數值用插值追上，離開時自己回正。
+  function tilt(el, area) {
+    var targetX = 0, targetY = 0, x = 0, y = 0, lift = 0, inside = false, frame = 0, pointer = null, wasLit = false;
+    function step() {
+      // 滑鼠事件只記座標；量測留到這一格開頭做一次，不在事件裡讀版面。
+      if (pointer) {
+        var r = el.getBoundingClientRect();
+        var px = (pointer.x - r.left) / r.width;
+        var py = (pointer.y - r.top) / r.height;
+        pointer = null;
+        targetX = clamp(px * 2 - 1, -1, 1);
+        targetY = clamp(py * 2 - 1, -1, 1);
+        el.style.setProperty('--gx', (clamp(px, 0, 1) * el.offsetWidth).toFixed(1) + 'px');
+        el.style.setProperty('--gy', (clamp(py, 0, 1) * el.offsetHeight).toFixed(1) + 'px');
+      }
+      var goal = inside ? 1 : 0;
+      x += (targetX - x) * .16;
+      y += (targetY - y) * .16;
+      lift += (goal - lift) * .16;
+      if (Math.abs(targetX - x) + Math.abs(targetY - y) + Math.abs(goal - lift) < .004) {
+        x = targetX; y = targetY; lift = goal; frame = 0;
+      } else frame = requestAnimationFrame(step);
+      // 只有正在互動（或正在回正）的那一個元素才升到合成層；其餘維持一般繪製，捲動與進場時不必多管幾十個圖層。
+      var lit = inside || frame !== 0;
+      if (lit !== wasLit) el.classList.toggle('is-lit', wasLit = lit);
+      el.style.setProperty('--tx', x.toFixed(3));
+      el.style.setProperty('--ty', y.toFixed(3));
+      el.style.setProperty('--lift', lift.toFixed(3));
+    }
+    function wake() { if (!frame) frame = requestAnimationFrame(step); }
+    (area || el).addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch') return;
+      pointer = { x: e.clientX, y: e.clientY };
+      inside = true;
+      wake();
+    });
+    (area || el).addEventListener('pointerleave', function () {
+      inside = false;
+      pointer = null;
+      targetX = 0;
+      targetY = 0;
+      wake();
+    });
+    el.classList.add('has-tilt');
+  }
+  if (finePointer.matches && !still()) {
+    all('.cards .card, .story-image').forEach(function (el) { tilt(el); });
+    var heroArt = one('.hero-art');
+    if (heroArt) tilt(heroArt, one('.hero'));
+  }
+
+  // 主選單：滑鼠移過時，底色膠囊在項目之間滑動。
+  var navList = one('.top-nav ul');
+  if (navList && finePointer.matches) {
+    var pill = document.createElement('li');
+    pill.className = 'nav-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    navList.appendChild(pill);
+    navList.parentNode.classList.add('has-pill');
+    var showPill = function (link) {
+      if (!link || link.parentNode.classList.contains('legacy')) { pill.classList.remove('is-on'); return; }
+      var r = link.getBoundingClientRect();
+      var base = navList.getBoundingClientRect();
+      var fresh = !pill.classList.contains('is-on');
+      // 剛出現時直接到位，不要從上一次的位置滑過來。
+      if (fresh) pill.style.transition = 'opacity .2s';
+      pill.style.width = r.width + 'px';
+      pill.style.height = r.height + 'px';
+      pill.style.transform = 'translate(' + (r.left - base.left) + 'px, ' + (r.top - base.top) + 'px)';
+      if (fresh) { void pill.offsetWidth; pill.style.transition = ''; }
+      pill.classList.add('is-on');
+    };
+    navList.addEventListener('pointerover', function (e) { if (e.pointerType !== 'touch') showPill(e.target.closest('a')); });
+    navList.addEventListener('pointerleave', function () { pill.classList.remove('is-on'); });
+    navList.addEventListener('focusin', function (e) { if (e.target.matches('a:focus-visible')) showPill(e.target); });
+    navList.addEventListener('focusout', function () { pill.classList.remove('is-on'); });
+  }
+
+  // 探索路線：選中的底色在四個選項之間滑動；上方三個地瓜夥伴也能直接點選。
+  var explorer = one('.journal-explorer');
+  var routeOptions = one('.route-options');
+  if (explorer && routeOptions) {
+    var thumb = document.createElement('span');
+    thumb.className = 'route-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    routeOptions.prepend(thumb);
+    var placeThumb = function (animate) {
+      var pressed = one('[aria-pressed="true"]', routeOptions);
+      if (!pressed) return;
+      if (!animate) thumb.style.transition = 'none';
+      thumb.style.width = pressed.offsetWidth + 'px';
+      thumb.style.height = pressed.offsetHeight + 'px';
+      thumb.style.transform = 'translate(' + pressed.offsetLeft + 'px, ' + pressed.offsetTop + 'px)';
+      if (!animate) { void thumb.offsetWidth; thumb.style.transition = ''; }
+    };
+    routeOptions.classList.add('has-thumb');
+    placeThumb(false);
+    if ('ResizeObserver' in window) new ResizeObserver(function () { placeThumb(false); }).observe(routeOptions);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placeThumb(false); });
+
+    var picks = [];
+    var routeIntro = one('.route-intro');
+    var routeArt = routeIntro ? one('img', routeIntro) : null;
+    if (routeArt) {
+      // 插畫寬 1200：紫藷、橘藷、黃藷各佔一段，切成三個按鈕後仍拼回同一張圖。
+      var picker = document.createElement('div');
+      picker.className = 'mascot-picker';
+      picker.setAttribute('role', 'group');
+      picker.setAttribute('aria-label', '選一位地瓜夥伴出發');
+      [['land', 0, 435], ['table', 435, 800], ['people', 800, 1200]].forEach(function (slice) {
+        var source = one('[data-route="' + slice[0] + '"]', routeOptions);
+        if (!source) return;
+        var label = one('strong', source).textContent;
+        var width = slice[2] - slice[1];
+        var button = document.createElement('button');
+        var art = document.createElement('span');
+        var tag = document.createElement('span');
+        button.type = 'button';
+        button.className = 'mascot-pick';
+        button.dataset.route = slice[0];
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', label);
+        button.style.flex = width + ' 1 0';
+        art.className = 'mascot-art';
+        art.style.backgroundImage = 'url("' + routeArt.src + '")';
+        art.style.backgroundSize = (1200 / width * 100).toFixed(3) + '% 100%';
+        art.style.backgroundPosition = (slice[1] / (1200 - width) * 100).toFixed(3) + '% 0';
+        tag.className = 'mascot-tag';
+        tag.setAttribute('aria-hidden', 'true');
+        tag.textContent = label;
+        button.append(art, tag);
+        button.addEventListener('click', function () {
+          var next = button.getAttribute('aria-pressed') === 'true' ? 'all' : slice[0];
+          one('[data-route="' + next + '"]', routeOptions).click();
+        });
+        picks.push(button);
+        picker.appendChild(button);
+      });
+      routeArt.hidden = true;
+      routeArt.after(picker);
+    }
+    var syncRoute = function (route) {
+      picks.forEach(function (button) { button.setAttribute('aria-pressed', String(button.dataset.route === route)); });
+      if (picks.length) picks[0].parentNode.classList.toggle('has-choice', route !== 'all');
+    };
+    explorer.addEventListener('yam:route', function (e) {
+      placeThumb(!still());
+      syncRoute(e.detail);
+    });
+  }
+
+  // 搜尋：按「/」跳到章節搜尋，Esc 清空或離開。
+  var query = one('#chapter-query');
+  if (query) {
+    var field = document.createElement('span');
+    field.className = 'search-field';
+    query.before(field);
+    field.appendChild(query);
+    if (finePointer.matches) {
+      var key = document.createElement('kbd');
+      key.className = 'search-key';
+      key.setAttribute('aria-hidden', 'true');
+      key.textContent = '/';
+      field.appendChild(key);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      var target = e.target;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (one('.lightbox.open')) return;
+      e.preventDefault();
+      query.focus({ preventScroll: true });
+      query.select();
+      query.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
+    });
+    query.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (query.value) {
+        query.value = '';
+        query.dispatchEvent(new Event('input', { bubbles: true }));
+      } else query.blur();
+    });
+  }
+
+  // 手機上的精選故事可以左右滑；下方圓點標示目前是第幾則。
+  var storyGrid = one('.story-grid');
+  if (storyGrid) {
+    var stories = all('.story-card', storyGrid);
+    var dots = document.createElement('div');
+    dots.className = 'story-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    stories.forEach(function (story) {
+      var dot = document.createElement('span');
+      dot.addEventListener('click', function () {
+        storyGrid.scrollTo({ left: story.offsetLeft - stories[0].offsetLeft, behavior: still() ? 'auto' : 'smooth' });
+      });
+      dots.appendChild(dot);
+    });
+    storyGrid.after(dots);
+    var dotFrame = 0;
+    var markDot = function () {
+      dotFrame = 0;
+      var nearest = 0;
+      var best = Infinity;
+      stories.forEach(function (story, i) {
+        var distance = Math.abs(story.offsetLeft - stories[0].offsetLeft - storyGrid.scrollLeft);
+        if (distance < best) { best = distance; nearest = i; }
+      });
+      Array.from(dots.children).forEach(function (dot, i) { dot.classList.toggle('is-on', i === nearest); });
+    };
+    storyGrid.addEventListener('scroll', function () { if (!dotFrame) dotFrame = requestAnimationFrame(markDot); }, { passive: true });
+    markDot();
+  }
+
+  // 共享元素轉場：點章節卡片時，卡片上的地瓜夥伴直接「走」到內頁封面的位置（支援跨頁 View Transitions 的瀏覽器）。
+  var morphDrawing = null;
+  all('.cards .card').forEach(function (card) {
+    card.addEventListener('click', function (e) {
+      if (still() || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (morphDrawing) morphDrawing.style.viewTransitionName = '';
+      morphDrawing = one('.chapter-drawing', card);
+      if (!morphDrawing) return;
+      morphDrawing.style.viewTransitionName = 'chapter-mascot';
+      try { sessionStorage.setItem('yam-morph', '1'); } catch (err) { /* Optional. */ }
+    });
+  });
+  if (document.querySelector('.cards .card')) {
+    // 離開後名稱要拿掉，免得之後從主選單換頁時夥伴從別處飛過來；按「上一頁」回來時再補上，讓牠走回卡片。
+    window.addEventListener('pagehide', function () { if (morphDrawing) morphDrawing.style.viewTransitionName = ''; });
+    window.addEventListener('pagereveal', function (e) {
+      if (!e.viewTransition || !morphDrawing) return;
+      morphDrawing.style.viewTransitionName = 'chapter-mascot';
+      e.viewTransition.finished.then(function () { morphDrawing.style.viewTransitionName = ''; }, function () { morphDrawing.style.viewTransitionName = ''; });
+    });
+  }
 })();
