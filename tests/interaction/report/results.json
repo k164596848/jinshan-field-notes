@@ -1,0 +1,810 @@
+{
+ "started": "2026-12-16T20:45:07.917932",
+ "seconds": 625.2556853294373,
+ "results": [
+  {
+   "group": "A",
+   "id": "A1",
+   "title": "部署資料夾與乾淨重建一致（verify_build.py）",
+   "expected": "5 項比對全部通過",
+   "actual": "5 項通過：2026-remake : all local links, images and anchors exist；site : all local links, images and anchors exist；Home, all 31 article bodies, CSS and JS match a clean rebuild；All 409 published files outside original/ (pages, CSS, JS, artwork, trimmed photos) match the clean build byte for byte；original/ (2015 site copy, return bar and go/ entry pages) matches the clean build",
+   "status": "通過"
+  },
+  {
+   "group": "A",
+   "id": "A2",
+   "title": "全部 32 頁載入並捲到底：桌機 1440×900",
+   "expected": "沒有腳本錯誤、資源載入失敗或橫向溢出",
+   "actual": "32 頁皆無錯誤、無橫向溢出",
+   "status": "通過"
+  },
+  {
+   "group": "A",
+   "id": "A3",
+   "title": "全部 32 頁載入並捲到底：平板 768×1024（觸控）",
+   "expected": "沒有腳本錯誤、資源載入失敗或橫向溢出",
+   "actual": "32 頁皆無錯誤、無橫向溢出",
+   "status": "通過"
+  },
+  {
+   "group": "A",
+   "id": "A4",
+   "title": "全部 32 頁載入並捲到底：手機 390×844（觸控）",
+   "expected": "沒有腳本錯誤、資源載入失敗或橫向溢出",
+   "actual": "32 頁皆無錯誤、無橫向溢出",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B1",
+   "title": "主視覺隨捲動變化",
+   "expected": "頁首時文字不透明、插畫原尺寸、印章 0°；捲 380px（約一半）後文字變淡並上移、插畫放大並下移、印章轉約 40°；不必每一格寫入樣式",
+   "actual": "頁首：文字不透明度 1.00／上移 0px、插畫下移 0px／縮放 1.000、印章 0°；捲動後：文字不透明度 0.42／上移 25.9px、插畫下移 18.5px／縮放 1.065、印章 37°；行內 --hero-p=「」",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B2",
+   "title": "主視覺可逆",
+   "expected": "捲回頁首後回到初始狀態",
+   "actual": "文字不透明度 1.00／上移 0px、插畫下移 0px／縮放 1.000、印章 0°",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B3",
+   "title": "標語逐字點亮",
+   "expected": "未到時全部淡（0.18）；中途第一個字實、最後一個字淡；捲過後全部實；往回捲會退回",
+   "actual": "14 個字｜未到：首 0.18／尾 0.18｜中途：首 1.00／尾 0.18｜捲過：首 1.00／尾 1.00｜退回：尾 0.18",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B4",
+   "title": "標語帶隨捲動加速",
+   "expected": "用滾輪連續捲動時播放速率大於 1.5 倍；停下後回到 1 倍",
+   "actual": "最高 7.35 倍；停下 4.5 秒後 1.00 倍",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B5",
+   "title": "回到頁首按鈕的進度環",
+   "expected": "兩個半圓依整頁進度旋轉：頁首 0°＋0°、四分之一 90°＋0°、四分之三 180°＋90°、頁尾 180°＋180°；頁首時按鈕隱藏、頁尾出現；不必每一格寫入樣式",
+   "actual": "頁首 0°＋0°（顯示=False）；25% 90°＋0°；75% 180°＋90°；頁尾 180°＋180°（顯示=True）；按鈕的行內樣式=「」",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B6",
+   "title": "捲動顯示：慢慢閱讀時播放進場",
+   "expected": "第一屏以外的區塊先隱藏；以閱讀速度捲到時，文字小區塊播放「由模糊對焦」（reveal-focus）、卡片類播放上浮淡入（reveal-in），播完後移除標記",
+   "actual": "載入時 19 個區塊待顯示，吉祥物區塊隱藏=True；捲動 1400px 期間播放：{'intro-head': 'reveal-focus', 'intro-copy': 'reveal-focus', 'section-head': 'reveal-focus', 'story-card': 'reveal-in'}；播完後仍有標記的區塊 0 個",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B8",
+   "title": "捲動顯示：快速跳過去時直接顯示",
+   "expected": "一次跳 3000px 以上（甩動、按 End、點頁內連結）時不播進場動畫，目的地與沿途的區塊都已經是顯示狀態",
+   "actual": "吉祥物區塊仍有標記=False、不透明度=1；期間播放的進場動畫 0 個；仍未顯示的章節卡 0 張",
+   "status": "通過"
+  },
+  {
+   "group": "B",
+   "id": "B7",
+   "title": "視差位置",
+   "expected": "故事圖在畫面下方時偏上、往上捲後偏下（±12px 以內）；吉祥物方向相反（±14px 以內），兩者移動幅度都很小",
+   "actual": "故事圖：在畫面下方 -6px → 接近頂端 6.9px；吉祥物：在畫面下方 6.8px → 接近頂端 -6.6px",
+   "status": "通過"
+  },
+  {
+   "group": "C",
+   "id": "C1",
+   "title": "主選單滑動底線",
+   "expected": "滑鼠移到項目上時底線出現並對齊該項目；移到另一項時滑過去對齊",
+   "actual": "第 3 項：顯示=True、位置差 0px、寬度差 0px；第 6 項：顯示=True、位置差 0px、寬度差 0px",
+   "status": "通過"
+  },
+  {
+   "group": "C",
+   "id": "C2",
+   "title": "底線的邊界情況",
+   "expected": "移到「2015 原版」按鈕或離開選單時消失；選單收合的寬度（1200px）不顯示",
+   "actual": "在「2015 原版」上顯示=False；離開後顯示=False；1200px 寬時 display=none",
+   "status": "通過"
+  },
+  {
+   "group": "C",
+   "id": "C3",
+   "title": "主視覺圖框跟著滑鼠傾斜",
+   "expected": "滑鼠在主視覺區移動時海報圖框產生立體傾斜；離開後回正",
+   "actual": "移動時 tx=0.612、ty=-0.535、transform=matrix3d…；離開後 tx=0、ty=0",
+   "status": "通過"
+  },
+  {
+   "group": "C",
+   "id": "C4",
+   "title": "章節卡景深傾斜",
+   "expected": "游標在卡片右上時卡片立體傾斜並浮起、高光跟到游標位置；離開後回正",
+   "actual": "游標在卡上：transform=matrix3d…、浮起 1、tx=0.591、ty=-0.581、高光位置 x=233.9px（卡寬 294px）、高光不透明度 1；離開後：浮起 0、tx=0、高光不透明度 0",
+   "status": "通過"
+  },
+  {
+   "group": "C",
+   "id": "C5",
+   "title": "故事圖景深傾斜",
+   "expected": "游標在圖上時圖片傾斜並浮起",
+   "actual": "transform=matrix3d…、浮起 1、tx=-0.502",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D1",
+   "title": "初始狀態",
+   "expected": "顯示全部 8 章；三位夥伴成為按鈕（原圖隱藏）；選中底色對齊「全部章節」",
+   "actual": "路線=all、顯示 8 章、夥伴選中=none、原圖隱藏=True、底色偏移 0.5px",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D2",
+   "title": "滑鼠移到夥伴上",
+   "expected": "該夥伴向上跳起並顯示路線標籤",
+   "actual": "transform=matrix(1.049, -0.0458004, 0.0458004, 1.049, 0, -10)、標籤不透明度 1",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D3",
+   "title": "點夥伴選路線",
+   "expected": "點橘藷後路線變成「餐桌」；路線按鈕與夥伴同步；只剩 2 章；底色滑到新位置對齊",
+   "actual": "路線=table、夥伴選中=table、顯示 2 章、「顯示 2 / 8 個章節」、底色偏移 0.5px、其餘變淡=True",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D4",
+   "title": "再點一次取消",
+   "expected": "回到全部 8 章，沒有夥伴被選中",
+   "actual": "路線=all、顯示 8 章、夥伴選中=none、底色偏移 0.5px",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D5",
+   "title": "原本的路線按鈕仍可用並反向同步",
+   "expected": "點「跟黃藷做筆記」按鈕後，黃藷夥伴顯示為選中，剩 3 章",
+   "actual": "路線=people、夥伴選中=people、顯示 3 章",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D6",
+   "title": "鍵盤操作夥伴按鈕",
+   "expected": "焦點在紫藷時按 Enter 選「田野」（3 章）；再按空白鍵取消（8 章）",
+   "actual": "Enter 後：路線=land、3 章；空白鍵後：路線=all、8 章",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D7",
+   "title": "按「/」跳到搜尋，Esc 清空再離開",
+   "expected": "提示鍵可見；按「/」後焦點在搜尋欄且沒有打進「/」；輸入「料理」會篩選；Esc 先清空（回到 8 章）、再按一次離開欄位",
+   "actual": "提示鍵不透明度 1；按「/」後焦點=chapter-query、內容=「」；搜尋「料理」剩 1 章（顯示 1 / 8 個章節）；第一次 Esc 內容=「」、8 章、焦點=chapter-query；第二次 Esc 焦點=BODY",
+   "status": "通過"
+  },
+  {
+   "group": "D",
+   "id": "D8",
+   "title": "搜尋欄內打字不被攔截；查無結果的提示",
+   "expected": "在搜尋欄裡按「/」會打出「/」；搜尋「zzzz」時 0 章並顯示提示文字",
+   "actual": "欄內按「/」後內容=「/」；「zzzz」：0 章、提示顯示=True",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E1",
+   "title": "開啟：照片從縮圖放大",
+   "expected": "動畫期間照片由小於 1 的比例放大、原縮圖暫時隱藏；結束後照片定位、縮圖恢復、焦點在關閉鈕、頁面鎖定捲動",
+   "actual": "最小比例 0.742、縮圖曾隱藏=True；結束：類別「lightbox is-zooming open」、transform=none、aria-hidden=false、焦點=lightbox-close、body overflow=hidden、仍隱藏的縮圖 0、「2 / 22」",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E2",
+   "title": "方向鍵翻頁與循環",
+   "expected": "→ 到第 3 張，← 兩次到第 1 張，再 ← 循環到第 22 張",
+   "actual": "3 / 22 → 2 / 22 → 1 / 22 → 22 / 22",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E3",
+   "title": "關閉時縮圖不在畫面上",
+   "expected": "第 22 張的縮圖在頁面很下方，應退回淡出、不做飛回動畫，並完整還原狀態",
+   "actual": "最小比例 1；類別「lightbox」、visibility=hidden、body overflow=「」、仍隱藏的縮圖 0、焦點=zoom",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E4",
+   "title": "關閉：照片收回縮圖",
+   "expected": "按 Esc 後照片縮小飛回縮圖位置、背景淡出；結束後燈箱隱藏、縮圖恢復、焦點回到原縮圖、頁面可捲動",
+   "actual": "出現過的類別「lightbox is-zooming open is-closing」、最小比例 0.742、縮圖曾隱藏=True；結束：類別「lightbox」、visibility=hidden、仍隱藏的縮圖 0、焦點=zoom、body overflow=「」",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E5",
+   "title": "點背景關閉",
+   "expected": "點照片以外的區域關閉並還原",
+   "actual": "類別「lightbox」、visibility=hidden、仍隱藏的縮圖 0",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E6",
+   "title": "關閉動畫途中立刻重開",
+   "expected": "不會卡住：重開後正常顯示同一張照片；再關閉後狀態乾淨",
+   "actual": "重開：類別「lightbox is-zooming open」、aria-hidden=false、transform=none、「2 / 22」；再關閉：類別「lightbox」、仍隱藏的縮圖 0",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E7",
+   "title": "焦點留在燈箱內",
+   "expected": "Tab 只在關閉、上一張、下一張三個按鈕之間循環",
+   "actual": "lightbox-close → lightbox-prev → lightbox-next → lightbox-close",
+   "status": "通過"
+  },
+  {
+   "group": "E",
+   "id": "E8",
+   "title": "整組操作沒有腳本錯誤",
+   "expected": "沒有例外或 console.error",
+   "actual": "沒有錯誤",
+   "status": "通過"
+  },
+  {
+   "group": "F",
+   "id": "F1",
+   "title": "點章節卡進入內頁",
+   "expected": "離開時只有被點的卡片（yam/1.html）上的夥伴被命名且轉場發生；抵達頁有 vt-arrive、轉場存在、封面與夥伴的進場動畫停用",
+   "actual": "抵達 /yam/1.html；離開時命名=「yam/1.html|true」；抵達時轉場=True；html 類別含 vt-arrive=True；夥伴名稱=chapter-mascot、夥伴動畫=none、封面動畫=none",
+   "status": "通過"
+  },
+  {
+   "group": "F",
+   "id": "F2",
+   "title": "按上一頁回首頁",
+   "expected": "回程也有轉場；結束後卡片上不殘留命名",
+   "actual": "回到 /index.html；轉場=True；殘留命名 0 個",
+   "status": "通過"
+  },
+  {
+   "group": "F",
+   "id": "F3",
+   "title": "之後從主選單換頁",
+   "expected": "不會有夥伴從先前點過的卡片飛出來（離開時沒有任何卡片被命名）",
+   "actual": "抵達 /how/1.html；離開時命名=「|true」",
+   "status": "通過"
+  },
+  {
+   "group": "F",
+   "id": "F4",
+   "title": "直接開啟或重新整理內頁",
+   "expected": "沒有 vt-arrive，封面與夥伴照常播放進場動畫",
+   "actual": "直接開啟：含 vt-arrive=False、夥伴動畫=frame-in、封面動畫=rise；重新整理後含 vt-arrive=False",
+   "status": "通過"
+  },
+  {
+   "group": "F",
+   "id": "F5",
+   "title": "轉場流程沒有腳本錯誤",
+   "expected": "沒有例外或 console.error",
+   "actual": "沒有錯誤",
+   "status": "通過"
+  },
+  {
+   "group": "G",
+   "id": "G1",
+   "title": "觸控裝置不啟用滑鼠效果",
+   "expected": "沒有傾斜、沒有選單底線、沒有「/」提示鍵；頁面沒有橫向溢出",
+   "actual": "傾斜元素 0 個、選單底線=False、提示鍵=False、橫向溢出 0px",
+   "status": "通過"
+  },
+  {
+   "group": "G",
+   "id": "G2",
+   "title": "精選故事橫向滑動",
+   "expected": "故事列可橫向捲動並吸附；畫面外的故事不是隱藏狀態；圓點依序標示第 1、2、3 則",
+   "actual": "可捲動 531px、吸附=x mandatory、第 3 則不透明度 1、圓點顯示=flex；圓點位置 1 → 2 → 3",
+   "status": "通過"
+  },
+  {
+   "group": "G",
+   "id": "G3",
+   "title": "觸控點選夥伴",
+   "expected": "點黃藷後路線變成「筆記」、剩 3 章；選中底色在 2×2 排列中對齊",
+   "actual": "路線=people、夥伴選中=people、顯示 3 章、底色偏移 0.3px",
+   "status": "通過"
+  },
+  {
+   "group": "G",
+   "id": "G4",
+   "title": "手機選單（既有功能）",
+   "expected": "點按鈕展開、再點收起",
+   "actual": "展開：True／aria-expanded=true；收起：False／aria-expanded=false",
+   "status": "通過"
+  },
+  {
+   "group": "G",
+   "id": "G5",
+   "title": "手機流程沒有腳本錯誤",
+   "expected": "沒有例外或 console.error",
+   "actual": "沒有錯誤",
+   "status": "通過"
+  },
+  {
+   "group": "H",
+   "id": "H1",
+   "title": "系統設定「減少動態效果」：首頁",
+   "expected": "不拆字、不傾斜、主視覺不隨捲動變化、沒有待顯示的隱藏區塊；選路線功能照常且底色直接到位",
+   "actual": "拆字 0 個、傾斜元素 0 個、主視覺縮放／位移／印章=「1／0px／0deg」、文字不透明度 1、隱藏區塊 0 個、標語=「小小一顆地瓜，大大一片風景。」；點紫藷：路線=land、3 章、底色偏移 0.5px",
+   "status": "通過"
+  },
+  {
+   "group": "H",
+   "id": "H2",
+   "title": "系統設定「減少動態效果」：燈箱",
+   "expected": "不做縮放動畫，直接開啟與關閉，狀態正確",
+   "actual": "開啟：類別「lightbox open」、aria-hidden=false；關閉：類別「lightbox」、visibility=hidden、仍隱藏的縮圖 0",
+   "status": "通過"
+  },
+  {
+   "group": "H",
+   "id": "H6",
+   "title": "系統設定「減少動態效果」：不移動、只淡化",
+   "expected": "滑到章節卡上時位置不跳動（transform 為 none），但顏色與陰影有 0.2 秒左右的淡化；燈箱以淡入淡出開關、不縮放；進度環照常顯示進度",
+   "actual": "卡片滑過=True、transform=none、夥伴 transform=none、淡化屬性含 box-shadow=True、含 transform=False、時間 0.2s；燈箱淡化=opacity, visibility／0.25s, 0s、圖框 transform=none；捲到一半時進度環 180°＋0°",
+   "status": "通過"
+  },
+  {
+   "group": "H",
+   "id": "H3",
+   "title": "停用 JavaScript",
+   "expected": "8 張章節卡全部可見、夥伴插畫照常顯示、沒有按鈕化的夥伴、篩選列維持隱藏、沒有被隱藏等待顯示的區塊",
+   "actual": "html 類別=['lang', 'zh-Hant']；章節卡 8 張（隱藏 0）、夥伴插畫 1 張、夥伴按鈕 0 個、篩選列隱藏=1、待顯示區塊 0 個、拆字 0 個",
+   "status": "通過"
+  },
+  {
+   "group": "H",
+   "id": "H4",
+   "title": "列印樣式不受影響",
+   "expected": "螢幕上有紙張顆粒；列印時底圖為 none、沒有隱藏的區塊",
+   "actual": "螢幕：body 底圖=url(\"http://127.0.0.1:42…；列印：body 底圖=none、頁尾底圖=none、隱藏區塊 0 個",
+   "status": "通過"
+  },
+  {
+   "group": "H",
+   "id": "H5",
+   "title": "報讀內容（無障礙樹）",
+   "expected": "拆字後的標題仍唸成完整句子；三位夥伴是有名稱與按下狀態的按鈕；裝飾元素對報讀隱藏",
+   "actual": "標題名稱=「小小一顆地瓜，大大一片風景。」；夥伴名稱=['跟紫藷走田野', '跟橘藷上餐桌', '跟黃藷做筆記']；按鈕=BUTTON:button:false BUTTON:button:false BUTTON:button:false；裝飾元素 aria-hidden=true,true,true,true,true,true",
+   "status": "通過"
+  },
+  {
+   "group": "I",
+   "id": "I1",
+   "title": "內頁照片進入畫面時顯示",
+   "expected": "第一屏以外的照片先隱藏；進入畫面播放 reveal-zoom，播完完全不透明",
+   "actual": "待顯示照片 22 張；動畫=reveal-zoom；播完後仍有標記=False、不透明度=1",
+   "status": "通過"
+  },
+  {
+   "group": "I",
+   "id": "I2",
+   "title": "本頁導覽（既有功能）",
+   "expected": "點擊展開，Esc 收起",
+   "actual": "展開=True；Esc 後展開=False",
+   "status": "通過"
+  },
+  {
+   "group": "I",
+   "id": "I3",
+   "title": "內文字級（既有功能）",
+   "expected": "按 A+ 放大，按中間按鈕恢復",
+   "actual": "100%／16.64px → 112%／18.64px → 100%／16.64px",
+   "status": "通過"
+  },
+  {
+   "group": "I",
+   "id": "I4",
+   "title": "閱讀進度條（既有功能）",
+   "expected": "頁首時長度 0；往下捲 700px 後變長",
+   "actual": "頁首 0.00；捲動後 0.07",
+   "status": "通過"
+  },
+  {
+   "group": "I",
+   "id": "I5",
+   "title": "連續閱讀（既有功能）",
+   "expected": "捲到篇尾會自動接上下一小節，接上的內容沒有卡在隱藏狀態",
+   "actual": "已接上 1 個小節；其中隱藏的區塊 0 個",
+   "status": "通過"
+  },
+  {
+   "group": "I",
+   "id": "I6",
+   "title": "內頁操作沒有腳本錯誤",
+   "expected": "沒有例外或 console.error",
+   "actual": "沒有錯誤",
+   "status": "通過"
+  },
+  {
+   "group": "J",
+   "id": "J1",
+   "title": "測試視窗的繪圖環境",
+   "expected": "使用顯示卡（不是軟體繪圖）",
+   "actual": "繪圖裝置：ANGLE (Intel, Mesa Intel(R) HD Graphics 520 (SKL GT2), OpenGL ES 3.2)；視窗內容 1536×620（像素比 1.25）；這台電腦的系統設定要求減少動態效果（一般瀏覽器在這台電腦上顯示的是「不移動、只淡化」的版本）",
+   "status": "通過"
+  },
+  {
+   "group": "J",
+   "id": "J2",
+   "title": "首頁快速捲動・減少動態",
+   "expected": "慢影格（間隔超過 25 ms）比例的中位數，不比改版前高出 3 個百分點以上",
+   "actual": "改版後 2.8%｜改版前 1.4%｜改版後各輪 5.3%、2.8%、2.4%（95% 影格間隔 21.3 ms、最慢 101 ms）；改版前各輪 4.3%、1.4%、0.4%（95% 19.4 ms）",
+   "status": "通過"
+  },
+  {
+   "group": "J",
+   "id": "J3",
+   "title": "首頁快速捲動・完整動態",
+   "expected": "慢影格（間隔超過 25 ms）比例的中位數，不比改版前高出 3 個百分點以上",
+   "actual": "改版後 2.4%｜改版前 8.4%｜改版後各輪 3.5%、2.4%、1.9%（95% 影格間隔 19.1 ms、最慢 85 ms）；改版前各輪 18.8%、8.4%、5.1%（95% 33.8 ms）",
+   "status": "通過"
+  },
+  {
+   "group": "J",
+   "id": "J4",
+   "title": "首頁閱讀速度捲動・完整動態",
+   "expected": "慢影格（間隔超過 25 ms）比例的中位數，不比改版前高出 3 個百分點以上",
+   "actual": "改版後 4.2%｜改版前 5.8%｜改版後各輪 5.4%、4.2%、4.1%（95% 影格間隔 22.9 ms、最慢 166 ms）；改版前各輪 5.8%、5.9%、5%（95% 31.6 ms）",
+   "status": "通過"
+  },
+  {
+   "group": "J",
+   "id": "J5",
+   "title": "內頁快速捲動・完整動態",
+   "expected": "慢影格（間隔超過 25 ms）比例的中位數，不比改版前高出 3 個百分點以上",
+   "actual": "改版後 4%｜改版前 3.7%｜改版後各輪 4.9%、3.6%、4%（95% 影格間隔 24 ms、最慢 92 ms）；改版前各輪 3.3%、5%、3.7%（95% 19.2 ms）",
+   "status": "通過"
+  },
+  {
+   "group": "J",
+   "id": "J6",
+   "title": "滑鼠掃過整排章節卡・完整動態",
+   "expected": "慢影格（間隔超過 25 ms）比例的中位數，不比改版前高出 3 個百分點以上",
+   "actual": "改版後 4.7%｜改版前 3.9%｜改版後各輪 4.2%、6.1%、4.7%（95% 影格間隔 24.1 ms、最慢 49 ms）；改版前各輪 4.4%、2.6%、3.9%（95% 22.3 ms）",
+   "status": "通過"
+  },
+  {
+   "group": "J",
+   "id": "J7",
+   "title": "燈箱連續開關三次・完整動態",
+   "expected": "慢影格（間隔超過 25 ms）比例低於 5%",
+   "actual": "3.1%（286 格、95% 影格間隔 20.5 ms、最慢 47 ms）；強制完整動態時 reduce=False",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K1",
+   "title": "版心對齊",
+   "expected": "同一頁裡頁首、主視覺、各區塊與頁尾的內容左右邊緣落在同一條線上（誤差 1px 以內），四種寬度皆然",
+   "actual": "檢查 56 個區塊邊緣，全部對齊",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K2",
+   "title": "文字對比",
+   "expected": "每一段文字與其底色的對比符合 WCAG AA：一般文字至少 4.5:1，大字、圖示與分隔符號至少 3:1（首頁、八個章節各一頁，以及手機寬度的首頁與內頁）",
+   "actual": "12 個畫面共檢查 2134 段文字，最低 4.74:1（首頁＠1440 .chapter-status「顯示 8 / 8 個章節」）",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K3",
+   "title": "沒有孤字",
+   "expected": "標題、卡片文字與說明的最後一行不會只剩一個字（四種寬度）",
+   "actual": "檢查 416 個文字區塊，沒有孤字",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K4",
+   "title": "文字沒有被裁切或溢出",
+   "expected": "沒有文字被容器切掉、超出所在區塊或畫面右緣（四種寬度；刻意以刪節號收尾的單行標籤不算）",
+   "actual": "檢查 1718 個含文字的元素，沒有裁切或溢出",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K5",
+   "title": "圖片不放大、不變形",
+   "expected": "點陣圖片實際畫出來的大小不超過原圖像素的 1.05 倍（依 object-fit 換算；1 倍螢幕下不會糊），長寬比不被拉扁（四種寬度）",
+   "actual": "檢查 125 張次，沒有放大或變形",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K6",
+   "title": "觸控目標夠大",
+   "expected": "手機寬度下，看得到、點得到的獨立按鈕與連結至少 44×44 px（段落裡的行內文字連結、收合中的選單內容不在此限；可放大的照片以照片本身為可點範圍，短邊至少 24 px）",
+   "actual": "檢查 100 個可點元素，全部至少 44×44",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K7",
+   "title": "鍵盤焦點環",
+   "expected": "以鍵盤移動焦點時，主選單、按鈕、路線、夥伴、搜尋欄、章節卡、頁尾連結與回頂鈕都有至少 2px 的實線外框，且外框與背景的對比至少 3:1",
+   "actual": "檢查 8 種元件：.top-nav li:nth-child(2) a 2px／12.88:1；.btn-primary 2px／12.88:1；.route-choice 2px／12.88:1；.mascot-pick 2px／13.79:1；#chapter-query 2px／11.57:1；.cards .card 2px／11.57:1；.foot-links a 2px／12.88:1；.to-top 2px／12.88:1",
+   "status": "通過"
+  },
+  {
+   "group": "K",
+   "id": "K8",
+   "title": "網頁字型",
+   "expected": "標題與直排導言使用 Noto Serif TC（明體）、內文介面使用 Noto Sans TC、章節數字使用 Cormorant Garamond，且確實載入（不是退回系統字型）",
+   "actual": "已載入：Cormorant Garamond、Noto Sans TC、Noto Serif TC；標題第一順位 Noto Serif TC、內文 Noto Sans TC、直排導言 Noto Serif TC、章節數字 Cormorant Garamond",
+   "status": "通過"
+  }
+ ],
+ "groups": [
+  [
+   "A",
+   "建置與全站健檢",
+   "確認部署版本與來源一致，並把 32 頁在三種寬度下逐頁載入、捲到底。"
+  ],
+  [
+   "B",
+   "首頁：捲動連動",
+   "桌機 1440×900。以程式捲動與滾輪事件驅動，讀回 CSS 變數與計算後的樣式。"
+  ],
+  [
+   "C",
+   "首頁：滑鼠互動",
+   "桌機 1440×900，瀏覽器宣告具備滑鼠。以真實的滑鼠移動事件觸發。"
+  ],
+  [
+   "D",
+   "首頁：選路線、搜尋與鍵盤",
+   "桌機 1440×900。滑鼠點擊與鍵盤事件。"
+  ],
+  [
+   "E",
+   "照片燈箱（共享元素縮放）",
+   "內頁 yam/2.html（22 張照片）。動畫期間每一格取樣照片的縮放比例。"
+  ],
+  [
+   "F",
+   "章節卡到內頁的共享元素轉場",
+   "跨頁 View Transitions。用頁面事件記錄離開時的命名與抵達時轉場是否存在。"
+  ],
+  [
+   "G",
+   "手機（390×844，觸控）",
+   "Chrome 裝置模擬，以觸控事件操作。"
+  ],
+  [
+   "H",
+   "無障礙與退化情境",
+   "減少動態效果、停用 JavaScript、列印樣式與報讀內容。"
+  ],
+  [
+   "I",
+   "內頁既有功能回歸",
+   "確認這次改動沒有弄壞原本的閱讀工具。"
+  ],
+  [
+   "J",
+   "流暢度（實際視窗）",
+   "在桌面開啟一般的 Chrome 視窗，用 requestAnimationFrame 記錄每一格的間隔；60 Hz 螢幕的理想值是 16.7 ms，超過 25 ms 算一個慢影格。每個情境與改版前（提交 c7df75c）輪流量 3 輪、取中位數比較，並分別強制「減少動態」與「完整動態」兩種模式，不受這台電腦的系統設定影響。"
+  ],
+  [
+   "K",
+   "視覺品質",
+   "把「好不好看」裡能量化的部分寫成檢查：首頁與內頁在 1440、1024、768、390 四種寬度下的對齊、對比、孤字、裁切、圖片與觸控尺寸，以及鍵盤焦點環與字型。以「減少動態效果」載入，版面與顏色和完整動態相同、量測較穩定。"
+  ]
+ ],
+ "evidence": {
+  "B": [
+   [
+    "b1-hero-scrolled.jpg",
+    "B1　主視覺捲到一半：左側文字淡出上移，插畫放大，印章轉動"
+   ],
+   [
+    "b3-scrub-mid.jpg",
+    "B3　標語逐字點亮到一半：前半已是實色，後半仍淡"
+   ]
+  ],
+  "C": [
+   [
+    "c1-nav-pill.jpg",
+    "C1　主選單：朱紅底線滑到滑鼠所在的項目"
+   ],
+   [
+    "c4-card-tilt.jpg",
+    "C4　章節卡（02）跟著游標傾斜並浮起，右上有高光"
+   ]
+  ],
+  "D": [
+   [
+    "d2-mascot-hover.jpg",
+    "D2　滑鼠移到紫藷：跳起並出現「跟紫藷走田野」標籤"
+   ],
+   [
+    "d3-mascot-picked.jpg",
+    "D3　點了橘藷：橘藷被選中、其餘變淡，墨色底滑到「跟橘藷上餐桌」，卡片篩成 2 張"
+   ]
+  ],
+  "E": [
+   [
+    "e1-zoom-mid.jpg",
+    "E1　開啟途中（動畫放慢拍攝）：照片正從第二張縮圖的位置放大，原縮圖位置留空"
+   ],
+   [
+    "e1-open.jpg",
+    "E1　開啟完成：墨色背景、白色相紙邊框與柔和陰影、圖說與張數"
+   ],
+   [
+    "e4-close-mid.jpg",
+    "E4　關閉途中（動畫放慢拍攝）：背景已淡出，照片正收回縮圖"
+   ]
+  ],
+  "F": [
+   [
+    "f1-morph-mid.jpg",
+    "F1　轉場途中（放慢拍攝）：首頁與內頁交叉淡化，03 卡片上的橘藷正移向內頁封面的位置"
+   ],
+   [
+    "f1-arrived.jpg",
+    "F1　轉場結束：橘藷停在內頁封面"
+   ],
+   [
+    "f2-back-mid.jpg",
+    "F2　按上一頁（放慢拍攝）：橘藷從內頁封面走回 03 卡片"
+   ]
+  ],
+  "G": [
+   [
+    "g2-carousel-1.jpg",
+    "G2　手機：精選故事可左右滑，右側露出下一則，圓點在第 1 則"
+   ],
+   [
+    "g2-carousel-2.jpg",
+    "G2　滑到第 2 則：圓點跟著移動"
+   ],
+   [
+    "g3-mascot-tap.jpg",
+    "G3　手機：點黃藷選路線，選中底色移到 2×2 格的右下"
+   ],
+   [
+    "g4-menu.jpg",
+    "G4　手機選單展開"
+   ]
+  ],
+  "H": [
+   [
+    "h3-no-js.jpg",
+    "H3　停用 JavaScript：內容完整，三位夥伴是原本的插畫，沒有篩選列"
+   ]
+  ],
+  "K": [
+   [
+    "k7-focus-ring.jpg",
+    "K7　鍵盤焦點落在章節卡 02：紙色目錄上是 2px 墨色外框"
+   ],
+   [
+    "k1-footer.jpg",
+    "K1／K7　頁尾與上方版面對齊；墨色版權頁上的焦點環改用紙色"
+   ],
+   [
+    "k3-cards.jpg",
+    "K3　章節卡：副標在分隔點換行，最後一行不落單"
+   ]
+  ]
+ },
+ "gallery": [
+  [
+   "k-index-1440.jpg",
+   "首頁・桌機 1440",
+   "1440×900"
+  ],
+  [
+   "k-yam-1440.jpg",
+   "內頁・桌機 1440",
+   "1440×900"
+  ],
+  [
+   "k-index-1024.jpg",
+   "首頁・小筆電 1024",
+   "1024×768"
+  ],
+  [
+   "k-index-768.jpg",
+   "首頁・平板 768",
+   "768×1024，觸控"
+  ],
+  [
+   "k-index-390.jpg",
+   "首頁・手機 390",
+   "390×844，觸控"
+  ],
+  [
+   "k-yam-390.jpg",
+   "內頁・手機 390",
+   "390×844，觸控"
+  ]
+ ],
+ "perf": [
+  {
+   "label": "首頁快速捲動・減少動態",
+   "note": "每秒 1400 px，約 3 秒捲完整頁",
+   "before": 1.4,
+   "after": 2.8,
+   "detail": "改版後各輪 5.3%、2.8%、2.4%（95% 影格間隔 21.3 ms、最慢 101 ms）；改版前各輪 4.3%、1.4%、0.4%（95% 19.4 ms）"
+  },
+  {
+   "label": "首頁快速捲動・完整動態",
+   "note": "每秒 1400 px；捲動連動與視差全開",
+   "before": 8.4,
+   "after": 2.4,
+   "detail": "改版後各輪 3.5%、2.4%、1.9%（95% 影格間隔 19.1 ms、最慢 85 ms）；改版前各輪 18.8%、8.4%、5.1%（95% 33.8 ms）"
+  },
+  {
+   "label": "首頁閱讀速度捲動・完整動態",
+   "note": "每秒 500 px；進場動畫會播放",
+   "before": 5.8,
+   "after": 4.2,
+   "detail": "改版後各輪 5.4%、4.2%、4.1%（95% 影格間隔 22.9 ms、最慢 166 ms）；改版前各輪 5.8%、5.9%、5%（95% 31.6 ms）"
+  },
+  {
+   "label": "內頁快速捲動・完整動態",
+   "note": "yam/2.html（22 張照片），每秒 1400 px",
+   "before": 3.7,
+   "after": 4,
+   "detail": "改版後各輪 4.9%、3.6%、4%（95% 影格間隔 24 ms、最慢 92 ms）；改版前各輪 3.3%、5%、3.7%（95% 19.2 ms）"
+  },
+  {
+   "label": "滑鼠掃過整排章節卡・完整動態",
+   "note": "傾斜、高光與陰影同時作用",
+   "before": 3.9,
+   "after": 4.7,
+   "detail": "改版後各輪 4.2%、6.1%、4.7%（95% 影格間隔 24.1 ms、最慢 49 ms）；改版前各輪 4.4%、2.6%、3.9%（95% 22.3 ms）"
+  },
+  {
+   "label": "燈箱連續開關三次・完整動態",
+   "note": "照片從縮圖放大、再收回",
+   "before": null,
+   "after": 3.1,
+   "detail": "286 格、95% 20.5 ms、最慢 47 ms"
+  }
+ ],
+ "facts": {
+  "lowest": {
+   "t": "顯示 8 / 8 個章節",
+   "icon": false,
+   "cls": "chapter-status",
+   "size": 12.8,
+   "large": false,
+   "cr": 4.74,
+   "where": "首頁＠1440"
+  },
+  "pairs": 2134,
+  "system_reduced": true
+ }
+}
